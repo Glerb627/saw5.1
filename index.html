@@ -22,7 +22,7 @@
         user-select: none; -webkit-user-select: none;
         cursor: default;
         position: fixed;
-    } in
+    }
 
     canvas { display: block; image-rendering: pixelated; }
     #gameCanvas {
@@ -330,6 +330,7 @@
     <button class="arcade-btn purple" onclick="window.showBackgrounds()">BGs</button>
     <button id="menu-gumball-btn" class="arcade-btn red"    onclick="window.startGumball()">GUMBALL (5🟡)</button>
     <button id="menu-wheel-btn"   class="arcade-btn yellow" onclick="window.startWheel()">SPIN WHEEL (5🟡)</button>
+    <button id="menu-slot-btn" class="arcade-btn" style="border-color:#f43f5e;color:#f43f5e;background:rgba(244,63,94,0.08);" onclick="window.startSlot()">🎰 BLADE SLOT (10🟡)</button>
 </div>
 
 <div class="menu-row">
@@ -401,14 +402,7 @@
         <h2 style="font-size:0.9rem;color:#fbbf24;margin-bottom:12px;">🏆 LEADERBOARDS</h2>
         <div style="display:flex;gap:8px;margin-bottom:14px;justify-content:center;">
             <button id="lb-tab-classic" class="arcade-btn small" style="border-color:#4ade80;color:#4ade80;" onclick="window.switchLbTab('classic')">⚔️ CLASSIC</button>
-        </div>
-        <!-- Classic teaser -->
-        <div id="lb-teaser-classic" style="background:rgba(251,191,36,0.08);border:1px solid #fbbf24;padding:8px 12px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:12px;">
-            <div style="position:relative;flex-shrink:0;width:32px;height:36px;">
-                <div style="font-size:1.4rem;line-height:1;text-align:center;position:absolute;bottom:0;left:0;">🪑</div>
-                <canvas id="lb-skin-preview" width="32" height="32" style="width:32px;height:32px;image-rendering:pixelated;position:absolute;top:0;left:0;"></canvas>
-            </div>
-            <div style="font-size:0.45rem;color:#fbbf24;font-family:'Press Start 2P',cursive;letter-spacing:1px;line-height:1.8;">#1 EARNS A<br>SPECIAL SKIN</div>
+            <button id="lb-tab-phantom" class="arcade-btn small" style="border-color:#7c3aed;color:#7c3aed;" onclick="window.switchLbTab('phantom')">👻 PHANTOM</button>
         </div>
 
 ```
@@ -473,6 +467,54 @@
 </div>
 
 <!-- GUMBALL UI -->
+
+<!-- BLADE SLOT MACHINE -->
+
+<div id="slot-ui" class="overlay hidden" style="background:rgba(0,0,0,0.92);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:80;">
+    <div style="font-family:'Press Start 2P',cursive;text-align:center;max-width:480px;width:100%;padding:16px;">
+        <div style="color:#f43f5e;font-size:0.8rem;margin-bottom:4px;text-shadow:0 0 12px #f43f5e;">🎰 BLADE SLOT</div>
+        <div style="color:#6b7280;font-size:0.4rem;margin-bottom:16px;">COSTS 10 🟡 PER SPIN</div>
+        <!-- Coin display -->
+        <div style="color:#fbbf24;font-size:0.55rem;margin-bottom:12px;">COINS: <span id="slot-coin-display">0</span> 🟡</div>
+        <!-- 3 reels -->
+        <div style="display:flex;gap:8px;justify-content:center;margin-bottom:16px;" id="slot-reels-container">
+            <div class="slot-reel-window">
+                <canvas id="slot-reel-0" width="80" height="240" style="image-rendering:pixelated;display:block;"></canvas>
+            </div>
+            <div class="slot-reel-window">
+                <canvas id="slot-reel-1" width="80" height="240" style="image-rendering:pixelated;display:block;"></canvas>
+            </div>
+            <div class="slot-reel-window">
+                <canvas id="slot-reel-2" width="80" height="240" style="image-rendering:pixelated;display:block;"></canvas>
+            </div>
+        </div>
+        <!-- Result line indicator -->
+        <div id="slot-result-text" style="font-size:0.45rem;color:#fff;min-height:24px;margin-bottom:12px;">&nbsp;</div>
+        <!-- Buttons -->
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button id="slot-spin-btn" class="arcade-btn" style="border-color:#f43f5e;color:#f43f5e;" onclick="window.spinSlot()">SPIN (10🟡)</button>
+            <button class="arcade-btn" onclick="window.showBladeSkins()">🔧 MY BLADES</button>
+            <button class="arcade-btn" onclick="window.showMainMenu()">EXIT</button>
+        </div>
+    </div>
+</div>
+
+<!-- BLADE SKIN VIEWER -->
+
+<div id="blade-skin-menu" class="overlay hidden">
+    <div class="skin-menu-container" style="border-color:#f43f5e;">
+        <h2 style="font-size:0.9rem;color:#f43f5e;margin-bottom:10px;">🔧 BLADE SKINS</h2>
+        <div style="text-align:center;margin-bottom:14px;">
+            <p id="selected-blade-name" style="font-size:0.65rem;color:#fbbf24;margin-bottom:4px;">SELECT A BLADE</p>
+            <p id="blade-count" style="font-size:0.5rem;color:#6b7280;">LOADING...</p>
+            <div style="margin-top:8px;display:flex;justify-content:center;">
+                <canvas id="blade-preview-canvas" width="80" height="80" style="width:80px;height:80px;image-rendering:pixelated;border:2px solid #333;background:#111;"></canvas>
+            </div>
+        </div>
+        <div id="blade-grid" class="skin-grid"></div>
+        <button class="arcade-btn" style="margin-top:12px;" onclick="window.startSlot()">BACK</button>
+    </div>
+</div>
 
 <div id="gumball-ui" class="overlay hidden" style="background:transparent;pointer-events:none;">
     <div id="rarity-meter" class="hidden">
@@ -801,9 +843,9 @@ const LEGACY_KEYS = ['sawblades_save_v1_3','sawblades_save_v1_2','sawblades_save
 const DEFAULT_SAVE = {
     profile:   { name:"PLAYER", skin:"default" },
     economy:   { coins:0, gumballCount:0, wheelCount:0 },
-    inventory: { skins:["default"], bgs:["default"] },
+    inventory: { skins:["default"], bgs:["default"], blades:["default_blade"] },
     stats:     { highScore:0, phantomHighScore:0 },
-    settings:  { bg:"default" },
+    settings:  { bg:"default", bladeSkin:"default_blade" },
     leaderboard: [],
     tutorialSeen: false,
     claimedBonus: false
@@ -812,12 +854,15 @@ function loadSaveData() {
     let raw = localStorage.getItem(SAVE_KEY);
     if (!raw) { for (const lk of LEGACY_KEYS) { const leg=localStorage.getItem(lk); if(leg){raw=leg;break;} } }
     const d = raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(DEFAULT_SAVE));
-    if (!d.inventory)    d.inventory    = { skins:["default"], bgs:["default"] };
+    if (!d.inventory)    d.inventory    = { skins:["default"], bgs:["default"], blades:["default_blade"] };
+    if (!d.inventory.blades) d.inventory.blades = ["default_blade"];
+    if (!d.settings.bladeSkin) d.settings.bladeSkin = "default_blade";
     if (!d.economy)      d.economy      = { coins:0, gumballCount:0, wheelCount:0 };
     if (!d.tutorialSeen) d.tutorialSeen = false;
     if (!d.stats)        d.stats        = { highScore:0, phantomHighScore:0 };
     if (d.stats && d.stats.phantomHighScore===undefined) d.stats.phantomHighScore=0;
-    if (!d.settings)     d.settings     = { bg:"default" };
+    if (!d.settings)     d.settings     = { bg:"default", bladeSkin:"default_blade" };
+    if (!d.settings.bladeSkin) d.settings.bladeSkin = "default_blade";
     if (!d.profile)      d.profile      = { name:"PLAYER", skin:"default" };
     if (d.claimedBonus === undefined) d.claimedBonus = false;
     if (!d.inventory.skins.includes("default")) d.inventory.skins.push("default");
@@ -921,8 +966,70 @@ const SKINS = {
     'cosmic':     { name:'COSMIC',           color:'#0ea5e9', type:'cosmic',       rarity:'amazing',   trail:'rainbow' },
     'aurora':     { name:'AURORA',           color:'#06b6d4', type:'aurora',       rarity:'amazing',   trail:'aurora' },
     'stellar':    { name:'THE GILDED',           color:'#fff',    type:'stellar',      rarity:'amazing',   trail:'rainbow' },
-    'wraith':     { name:'THE WRAITH',            color:'#4c1d95', type:'wraith',       rarity:'amazing',   trail:'dark' },
     'sovereign':  { name:'THE SOVEREIGN',         color:'#fff',    type:'sovereign',    rarity:'amazing',   trail:'rainbow' },
+    'arkprobia':  { name:'ARKPROBIA',           color:'#c2844a', type:'arkprobia',    rarity:'amazing',   trail:'rainbow' },
+    'joey':       { name:'GREASERBOYJOEY',    color:'#f5cba7', type:'joey',         rarity:'rare' },
+    'tony':       { name:'TONY THE GREASER',  color:'#d4a574', type:'tony',         rarity:'rare' },
+    'josh':       { name:'GREASER JOSH',      color:'#c8956c', type:'josh',         rarity:'rare' },
+};
+
+
+// ===================== BLADE SKINS =====================
+const BLADE_SKINS = {
+  'default_blade':  { name:'STEEL',          rarity:'common',    color:'#94a3b8' },
+  'iron':           { name:'IRON',           rarity:'common',    color:'#78716c' },
+  'obsidian':       { name:'OBSIDIAN',       rarity:'common',    color:'#1c1917' },
+  'bronze':         { name:'BRONZE',         rarity:'common',    color:'#a16207' },
+  'copper':         { name:'COPPER',         rarity:'common',    color:'#c2410c' },
+  'silver':         { name:'SILVER',         rarity:'common',    color:'#e2e8f0' },
+  'crimson':        { name:'CRIMSON',        rarity:'common',    color:'#dc2626' },
+  'midnight_blade': { name:'MIDNIGHT',       rarity:'common',    color:'#1e1b4b' },
+  'forest':         { name:'FOREST',         rarity:'common',    color:'#14532d' },
+  'rust':           { name:'RUST',           rarity:'common',    color:'#7c2d12' },
+  'gold':           { name:'GOLD',           rarity:'uncommon',  color:'#fbbf24', shimmer:true },
+  'emerald':        { name:'EMERALD',        rarity:'uncommon',  color:'#059669', shimmer:true },
+  'sapphire':       { name:'SAPPHIRE',       rarity:'uncommon',  color:'#1d4ed8', shimmer:true },
+  'ruby':           { name:'RUBY',           rarity:'uncommon',  color:'#be123c', shimmer:true },
+  'amethyst':       { name:'AMETHYST',       rarity:'uncommon',  color:'#7c3aed', shimmer:true },
+  'jade':           { name:'JADE',           rarity:'uncommon',  color:'#065f46', shimmer:true },
+  'coral':          { name:'CORAL',          rarity:'uncommon',  color:'#f43f5e' },
+  'slate':          { name:'SLATE',          rarity:'uncommon',  color:'#475569' },
+  'bone':           { name:'BONE',           rarity:'uncommon',  color:'#fef3c7' },
+  'toxic':          { name:'TOXIC',          rarity:'uncommon',  color:'#84cc16', glow:true },
+  'plasma_blade':   { name:'PLASMA',         rarity:'rare',      color:'#a21caf', glow:true },
+  'electric':       { name:'ELECTRIC',       rarity:'rare',      color:'#facc15', glow:true },
+  'lava_blade':     { name:'LAVA',           rarity:'rare',      color:'#ef4444', glow:true, animated:true },
+  'ice_blade':      { name:'ICE',            rarity:'rare',      color:'#bae6fd', shimmer:true },
+  'shadow_blade':   { name:'SHADOW',         rarity:'rare',      color:'#0f0f0f', glow:true },
+  'neon_green':     { name:'NEON GREEN',     rarity:'rare',      color:'#4ade80', glow:true },
+  'neon_pink':      { name:'NEON PINK',      rarity:'rare',      color:'#ec4899', glow:true },
+  'neon_blue':      { name:'NEON BLUE',      rarity:'rare',      color:'#38bdf8', glow:true },
+  'galaxy_blade':   { name:'GALAXY',         rarity:'rare',      color:'#6366f1', animated:true },
+  'sand':           { name:'SANDSTONE',      rarity:'rare',      color:'#d97706' },
+  'chrome':         { name:'CHROME',         rarity:'epic',      color:'#f1f5f9', shimmer:true, animated:true },
+  'magma_blade':    { name:'MAGMA',          rarity:'epic',      color:'#f97316', glow:true, animated:true },
+  'glitch_blade':   { name:'GLITCH',         rarity:'epic',      color:'#0f0',    glow:true, animated:true },
+  'void_blade':     { name:'VOID',           rarity:'epic',      color:'#1e1b4b', glow:true, animated:true },
+  'aurora_blade':   { name:'AURORA',         rarity:'epic',      color:'#06b6d4', shimmer:true, animated:true },
+  'fire_blade':     { name:'INFERNO',        rarity:'epic',      color:'#fbbf24', glow:true, animated:true },
+  'crystal_blade':  { name:'CRYSTAL',        rarity:'epic',      color:'#e0f2fe', shimmer:true },
+  'blood':          { name:'BLOODMOON',      rarity:'epic',      color:'#450a0a', glow:true, animated:true },
+  'spectral':       { name:'SPECTRAL',       rarity:'epic',      color:'#a78bfa', glow:true, animated:true },
+  'storm_blade':    { name:'STORMBREAKER',   rarity:'epic',      color:'#7c3aed', glow:true, animated:true },
+  'solar_blade':    { name:'SOLAR FLARE',    rarity:'mythic',    color:'#fef08a', glow:true, animated:true },
+  'matrix_blade':   { name:'THE SOURCE',     rarity:'mythic',    color:'#4ade80', glow:true, animated:true },
+  'reaper_blade':   { name:'SOUL SCYTHE',    rarity:'mythic',    color:'#1c1917', glow:true, animated:true },
+  'rainbow_blade':  { name:'PRISMATIC',      rarity:'mythic',    color:'#f0abfc', animated:true },
+  'cyber_blade':    { name:'CYBERPUNK',      rarity:'mythic',    color:'#facc15', glow:true, animated:true },
+  'holy':           { name:'DIVINE',         rarity:'mythic',    color:'#fef9c3', shimmer:true, animated:true },
+  'cursed':         { name:'CURSED',         rarity:'mythic',    color:'#14532d', glow:true, animated:true },
+  'nebula_blade':   { name:'NEBULA',         rarity:'legendary', color:'#6366f1', animated:true, glow:true },
+  'supernovae':     { name:'SUPERNOVA',      rarity:'legendary', color:'#fbbf24', animated:true, glow:true },
+  'phantom_blade':  { name:'PHANTASM',       rarity:'legendary', color:'#312e81', glow:true, animated:true },
+  'cosmic_blade':   { name:'COSMIC',         rarity:'legendary', color:'#0ea5e9', animated:true, glow:true },
+  'gilded':         { name:'THE GILDED',     rarity:'legendary', color:'#fbbf24', shimmer:true, animated:true },
+  'sovereign_blade':{ name:'SOVEREIGN',      rarity:'amazing',   color:'#fff',    shimmer:true, animated:true },
+  'godlike_blade':  { name:'GODLIKE',        rarity:'amazing',   color:'#f0f',    glow:true, animated:true },
 };
 
 // ===================== BACKGROUNDS =====================
@@ -984,6 +1091,7 @@ const BACKGROUNDS = {
     'mirror':      { name:'MIRROR WORLD',    type:'mirror',     rarity:'epic',      color:'#04040c' },
     'glitch2':     { name:'CORRUPTED',       type:'glitch2',    rarity:'mythic',    color:'#000' },
     'zen':         { name:'ZEN GARDEN',      type:'zen',        rarity:'uncommon',  color:'#080c08' },
+    'greaser_lane':{ name:'GREASER LANE',    type:'greaser_lane',rarity:'epic',     color:'#1a0f05' },
 };
 
 // ===================== CLOUD / SAVE =====================
@@ -999,12 +1107,11 @@ function saveGame() {
 }
 
 window.submitScoreCloud = function(score, isPhantom) {
-    if (isPhantom) return; // phantom leaderboard not active
     if (GOOGLE_SCRIPT_URL) {
         fetch(GOOGLE_SCRIPT_URL, {
             method:"POST", mode:"no-cors",
             headers:{"Content-Type":"application/json"},
-            body: JSON.stringify({ action:"submit", name:saveData.profile.name, score, rank:getRankData(score).name, mode:"classic" })
+            body: JSON.stringify({ action:"submit", name:saveData.profile.name, score, mode: isPhantom ? 'phantom' : 'classic' })
         }).catch(e => console.log("Score Error", e));
     }
 }
@@ -1012,26 +1119,28 @@ window.submitScoreCloud = function(score, isPhantom) {
 let currentLbTab = 'classic';
 
 window.switchLbTab = function(tab) {
-    currentLbTab = 'classic';
+    currentLbTab = tab;
     const bc = document.getElementById('lb-tab-classic');
-    if(bc){ bc.style.background = '#4ade80'; bc.style.color = '#000'; }
-    const prev = document.getElementById('lb-skin-preview');
-    if(prev){ const pc=prev.getContext('2d'); pc.clearRect(0,0,32,32); window.drawSkin(pc,0,0,32,'stellar',globalTick); }
+    const bp = document.getElementById('lb-tab-phantom');
+    if(bc){ bc.style.background = tab==='classic'?'#4ade80':'transparent'; bc.style.color = tab==='classic'?'#000':'#4ade80'; }
+    if(bp){ bp.style.background = tab==='phantom'?'#7c3aed':'transparent'; bp.style.color = tab==='phantom'?'#fff':'#7c3aed'; }
     window.fetchLeaderboardCloud();
 }
 
 window.fetchLeaderboardCloud = async function() {
     const list = document.getElementById('leaderboard-list');
+    const isPhantomTab = currentLbTab === 'phantom';
     list.innerHTML = '<span style="font-size:0.6rem;color:#888;">LOADING...</span>';
     if (!GOOGLE_SCRIPT_URL) { list.innerHTML = '<span style="font-size:0.6rem;color:#888;">OFFLINE MODE</span>'; return; }
     try {
-        const res  = await fetch(GOOGLE_SCRIPT_URL + "?action=get");
+        const url = GOOGLE_SCRIPT_URL + (isPhantomTab ? "?mode=phantom" : "?mode=classic");
+        const res  = await fetch(url);
         const data = await res.json();
+        // Deduplicate by name keeping best score
         const best = {};
         data.forEach(s => {
             const nameStr = String(s.name||'').toUpperCase().trim();
-            if (s.mode === 'phantom' || nameStr.endsWith(' [P]')) return; // skip phantom entries
-            if (!best[nameStr] || s.score > best[nameStr].score) best[nameStr] = { name:s.name, score:s.score, rank:s.rank };
+            if (!best[nameStr] || s.score > best[nameStr].score) best[nameStr] = { name:s.name, score:s.score };
         });
         const deduped = Object.values(best).sort((a,b)=>b.score-a.score).slice(0,50);
         list.innerHTML = '';
@@ -1039,12 +1148,14 @@ window.fetchLeaderboardCloud = async function() {
             list.innerHTML = '<div style="color:#666;font-size:0.6rem;font-family:monospace;">NO SCORES YET. BE FIRST!</div>';
             return;
         }
+        const tabColor = isPhantomTab ? '#a78bfa' : '#fbbf24';
         deduped.forEach((s,i) => {
             const div = document.createElement('div');
             div.className = 'leaderboard-row' + (i===0?' gold':'');
+            if (isPhantomTab) div.style.borderColor = '#7c3aed44';
             const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1);
             const dispName = String(s.name||'').trim();
-            div.innerHTML = '<span>'+medal+' '+dispName+'</span><span>'+s.score+' <span style="font-size:0.5rem;color:#888;">'+(s.rank||'')+'</span></span>';
+            div.innerHTML = '<span>'+(isPhantomTab?'👻 ':'')+medal+' '+dispName+'</span><span style="color:'+tabColor+';">'+s.score+'</span>';
             list.appendChild(div);
         });
     } catch(e) {
@@ -1056,7 +1167,7 @@ function getRankData(s) { for (let i=RANKS.length-1;i>=0;i--) if(s>=RANKS[i].min
 function getGumballCost() { return 5 + Math.floor(saveData.economy.gumballCount/2)*5; }
 function getWheelCost()   { return 5 + Math.floor(saveData.economy.wheelCount/2)*5;   }
 
-const EXCLUSIVE_SKINS = ['stellar','wraith','sovereign'];
+const EXCLUSIVE_SKINS = ['stellar','sovereign'];
 function allSkinsUnlocked()  { return Object.keys(SKINS).filter(id=>!EXCLUSIVE_SKINS.includes(id)).every(id => saveData.inventory.skins.includes(id)); }
 function allBGsUnlocked()    { return Object.keys(BACKGROUNDS).every(id => saveData.inventory.bgs.includes(id)); }
 function checkCompletionReward() {
@@ -1111,11 +1222,10 @@ window.updateName = async function(newName) {
     // Check leaderboard for name collision
     if (GOOGLE_SCRIPT_URL) {
         try {
-            const res = await fetch(GOOGLE_SCRIPT_URL + "?action=get");
+            const res = await fetch(GOOGLE_SCRIPT_URL + (isPhantomMode ? "?mode=phantom" : "?mode=classic"));
             const data = await res.json();
             const taken = data.some(s => {
                 const n = String(s.name||'').toUpperCase().trim();
-                if (s.mode === 'phantom' || n.endsWith(' [P]')) return false;
                 return n === upper && n !== saveData.profile.name.toUpperCase().trim();
             });
             if (taken) {
@@ -1127,7 +1237,15 @@ window.updateName = async function(newName) {
     }
     saveData.profile.name = upper; saveGame();
 }
-window.wipeSave = function() { if (confirm("Wipe all save data?")) { localStorage.removeItem(SAVE_KEY); location.reload(); } }
+window.wipeSave = function() {
+    if (confirm("Wipe ALL save data? This cannot be undone.")) {
+        localStorage.removeItem(SAVE_KEY);
+        LEGACY_KEYS.forEach(k => localStorage.removeItem(k));
+        // Clear all sawblades-related keys just in case
+        Object.keys(localStorage).filter(k=>k.includes('sawblades')).forEach(k=>localStorage.removeItem(k));
+        location.reload();
+    }
+}
 
 // Tooltip
 window.addEventListener('mousemove', e => {
@@ -1153,6 +1271,331 @@ window.closeTutorial = function() {
 }
 
 // ===================== GUMBALL =====================
+
+// ===================== BLADE SLOT MACHINE =====================
+const SLOT_COST = 10;
+let slotState = { spinning:false, reels:[0,0,0], velocities:[0,0,0], offsets:[0,0,0], stopped:[false,false,false], result:null, animFrame:null, tick:0 };
+const BLADE_REEL_ORDER = Object.keys(BLADE_SKINS); // all skins in order for reels
+
+function drawBladeSkinIcon(ctx, x, y, size, skinId, t) {
+    const bd = BLADE_SKINS[skinId];
+    if (!bd) return;
+    const col = bd.color;
+    const R = size/2, inR = R*0.65;
+    ctx.save(); ctx.translate(x + R, y + R);
+
+    // Glow
+    if (bd.glow) { ctx.shadowBlur=10; ctx.shadowColor=col; }
+
+    let fillStyle = col;
+    if (bd.animated && t !== undefined) {
+        if (bd.rarity === 'amazing') {
+            const ag = ctx.createLinearGradient(-R,-R,R,R);
+            ag.addColorStop(0,`hsl(${(t*3)%360},100%,65%)`);
+            ag.addColorStop(0.5,`hsl(${(t*3+180)%360},100%,65%)`);
+            ag.addColorStop(1,`hsl(${(t*3)%360},100%,65%)`);
+            fillStyle = ag;
+        } else if (bd.rarity === 'legendary') {
+            const lg = ctx.createRadialGradient(0,0,2,0,0,R);
+            lg.addColorStop(0,`hsl(${(t*2)%360},100%,75%)`);
+            lg.addColorStop(1,darkenColor(col,0.4));
+            fillStyle = lg;
+        } else if (bd.rarity === 'mythic') {
+            const mg = ctx.createLinearGradient(-R,0,R,0);
+            mg.addColorStop(0,darkenColor(col,0.3));
+            mg.addColorStop(0.5,lightenColor(col,0.5));
+            mg.addColorStop(1,darkenColor(col,0.3));
+            fillStyle = mg;
+        } else {
+            const pulse = 0.7+Math.sin((t||0)*0.1)*0.25;
+            fillStyle = lerpColor(col,'#ffffff',pulse*0.25);
+        }
+    } else if (bd.shimmer) {
+        const sg = ctx.createLinearGradient(-R,-R,R,R);
+        sg.addColorStop(0,darkenColor(col,0.2));
+        sg.addColorStop(0.5,lightenColor(col,0.5));
+        sg.addColorStop(1,darkenColor(col,0.2));
+        fillStyle = sg;
+    }
+
+    ctx.fillStyle = fillStyle;
+    ctx.beginPath();
+    for (let i=0;i<12;i++){
+        const r=i%2===0?R:inR, a=(i/12)*Math.PI*2;
+        ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.shadowBlur=0;
+
+    // Hub
+    const hg=ctx.createRadialGradient(-2,-2,1,0,0,inR*0.56);
+    hg.addColorStop(0,lightenColor(col,0.35)); hg.addColorStop(1,darkenColor(col,0.2));
+    ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(0,0,inR*0.56,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=darkenColor(col,0.3); ctx.fillRect(-3,-3,6,6);
+    ctx.restore();
+}
+
+function drawReelCanvas(reelIdx, offset, t) {
+    const canvas = document.getElementById('slot-reel-'+reelIdx);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W=80, H=240, cellH=80;
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#0a0a0a'; ctx.fillRect(0,0,W,H);
+
+    const n = BLADE_REEL_ORDER.length;
+    const baseIdx = Math.floor(offset / cellH);
+    const frac = offset % cellH;
+
+    for (let row=-1; row<=3; row++) {
+        const y = row*cellH - frac;
+        if (y > H+cellH || y < -cellH*2) continue;
+        const idx = ((baseIdx + row) % n + n) % n;
+        const skinId = BLADE_REEL_ORDER[idx];
+        const bd = BLADE_SKINS[skinId];
+
+        // Cell bg with rarity tint
+        const rc = RARITY[bd.rarity.toUpperCase()]?.color || '#555';
+        ctx.fillStyle = `${rc}18`;
+        ctx.fillRect(2, y+2, W-4, cellH-4);
+
+        // Draw blade icon
+        drawBladeSkinIcon(ctx, (W-56)/2, y+(cellH-56)/2, 56, skinId, t);
+
+        // Rarity dot
+        ctx.fillStyle = rc;
+        ctx.beginPath(); ctx.arc(W-8, y+8, 4, 0, Math.PI*2); ctx.fill();
+    }
+
+    // Center highlight line
+    ctx.strokeStyle = 'rgba(244,63,94,0.6)'; ctx.lineWidth=2;
+    ctx.strokeRect(0, 80, W, 80);
+}
+
+function weightedPickBlade() {
+    const pool = Object.keys(BLADE_SKINS);
+    const weights = pool.map(id => {
+        const r = BLADE_SKINS[id].rarity;
+        const w = {common:50,uncommon:25,rare:12,epic:5.5,mythic:2.2,legendary:0.8,amazing:0.15};
+        return w[r] || 1;
+    });
+    const total = weights.reduce((a,b)=>a+b,0);
+    let rnd = Math.random()*total;
+    for (let i=0;i<pool.length;i++) { rnd-=weights[i]; if(rnd<=0) return pool[i]; }
+    return pool[0];
+}
+
+window.startSlot = function() {
+    document.querySelectorAll('.overlay').forEach(el=>el.classList.add('hidden'));
+    document.getElementById('slot-ui').classList.remove('hidden');
+    document.getElementById('ui-layer').classList.add('hidden');
+    currentState = GAME_STATE.MENU;
+    slotState.spinning = false;
+    slotState.stopped = [false,false,false];
+    // Init reel offsets to random positions
+    for (let i=0;i<3;i++) {
+        slotState.offsets[i] = Math.floor(Math.random()*BLADE_REEL_ORDER.length)*80;
+    }
+    updateSlotUI();
+    runSlotIdle();
+}
+
+let slotIdleFrame = null;
+function runSlotIdle() {
+    if (slotIdleFrame) cancelAnimationFrame(slotIdleFrame);
+    function frame() {
+        slotState.tick++;
+        for (let i=0;i<3;i++) drawReelCanvas(i, slotState.offsets[i], slotState.tick);
+        if (!slotState.spinning) slotIdleFrame = requestAnimationFrame(frame);
+    }
+    slotIdleFrame = requestAnimationFrame(frame);
+}
+
+function updateSlotUI() {
+    const cd = document.getElementById('slot-coin-display');
+    if (cd) cd.textContent = saveData.economy.coins;
+    const sb = document.getElementById('slot-spin-btn');
+    if (sb) sb.disabled = slotState.spinning || saveData.economy.coins < SLOT_COST;
+}
+
+window.spinSlot = function() {
+    if (slotState.spinning) return;
+    if (saveData.economy.coins < SLOT_COST) {
+        document.getElementById('slot-result-text').textContent = "NOT ENOUGH COINS!";
+        return;
+    }
+    saveData.economy.coins -= SLOT_COST;
+    saveGame();
+    updateSlotUI();
+    playSound('click');
+
+    if (slotIdleFrame) { cancelAnimationFrame(slotIdleFrame); slotIdleFrame=null; }
+
+    slotState.spinning = true;
+    slotState.stopped = [false,false,false];
+    document.getElementById('slot-result-text').innerHTML = '&nbsp;';
+    document.getElementById('slot-spin-btn').disabled = true;
+
+    // Pick final results
+    const results = [weightedPickBlade(), weightedPickBlade(), weightedPickBlade()];
+    // Force jackpot ~8% of the time
+    if (Math.random() < 0.08) { results[1] = results[0]; results[2] = results[0]; }
+
+    const n = BLADE_REEL_ORDER.length;
+    // Target offsets — land each reel on the result
+    const targetIdxs = results.map(r => BLADE_REEL_ORDER.indexOf(r));
+
+    // Give each reel a different speed and stop delay
+    const baseSpeed = 28;
+    const velocities = [baseSpeed+4, baseSpeed+8, baseSpeed+12];
+    const stopDelays = [90, 160, 230]; // frames before decelerating
+    const offsets = [...slotState.offsets];
+    const frameVels = [...velocities];
+    let frame = 0;
+
+    function animateReels() {
+        frame++;
+        slotState.tick++;
+
+        for (let i=0;i<3;i++) {
+            if (slotState.stopped[i]) continue;
+            offsets[i] += frameVels[i];
+            // Decelerate after stop delay
+            if (frame > stopDelays[i]) {
+                frameVels[i] = Math.max(0, frameVels[i] - 1.4);
+                // Snap to target when slow enough
+                if (frameVels[i] < 3) {
+                    // Snap cleanly to the target cell
+                    const currentIdx = Math.round(offsets[i]/80) % n;
+                    const targetIdx = targetIdxs[i];
+                    const diff = ((targetIdx - currentIdx) % n + n) % n;
+                    offsets[i] = Math.round(offsets[i]/80)*80 + diff*80;
+                    slotState.offsets[i] = offsets[i];
+                    slotState.stopped[i] = true;
+                    playSound('score');
+                    // Last reel stopped
+                    if (i === 2) {
+                        setTimeout(() => showSlotResult(results), 200);
+                    }
+                }
+            }
+            slotState.offsets[i] = offsets[i];
+        }
+
+        for (let i=0;i<3;i++) drawReelCanvas(i, slotState.offsets[i], slotState.tick);
+
+        if (!slotState.stopped.every(s=>s)) {
+            requestAnimationFrame(animateReels);
+        }
+    }
+    requestAnimationFrame(animateReels);
+}
+
+function showSlotResult(results) {
+    slotState.spinning = false;
+    const isJackpot = results[0]===results[1] && results[1]===results[2];
+    const isPair = results[0]===results[1] || results[1]===results[2] || results[0]===results[2];
+
+    let prize = isJackpot ? results[0] : (isPair ? (results[0]===results[1]?results[0]:results[2]) : weightedPickBlade());
+
+    const bd = BLADE_SKINS[prize];
+    const rc = RARITY[bd.rarity.toUpperCase()]?.color || '#fff';
+    const alreadyOwned = saveData.inventory.blades.includes(prize);
+
+    let resultHtml = '';
+    if (isJackpot) {
+        playSound('number1');
+        resultHtml = `<span style="color:#fbbf24;">🎰 JACKPOT! </span><span style="color:${rc};">${bd.name}</span><span style="color:#4ade80;"> UNLOCKED!</span>`;
+        // Big confetti
+        initCelebCanvas();
+        spawnCelebConfetti(120, ['#fbbf24','#fff','#f97316','#ef4444','#a855f7']);
+        runCelebLoop();
+    } else if (isPair) {
+        playSound('combo');
+        resultHtml = `<span style="color:#4ade80;">✓ MATCH! </span><span style="color:${rc};">${bd.name}</span>`;
+    } else {
+        playSound('coin');
+        resultHtml = `<span style="color:#9ca3af;">RESULT: </span><span style="color:${rc};">${bd.name}</span>`;
+    }
+
+    if (alreadyOwned) {
+        const refund = isJackpot ? 15 : isPair ? 8 : 4;
+        saveData.economy.coins += refund;
+        resultHtml += ` <span style="color:#fbbf24;">(+${refund}🟡 DUPE)</span>`;
+    } else {
+        saveData.inventory.blades.push(prize);
+        saveData.settings.bladeSkin = prize;
+    }
+    saveGame();
+
+    document.getElementById('slot-result-text').innerHTML = resultHtml;
+    updateSlotUI();
+    document.getElementById('slot-spin-btn').disabled = false;
+    runSlotIdle();
+}
+
+// ─── BLADE SKIN VIEWER ───
+window.showBladeSkins = function() {
+    document.querySelectorAll('.overlay').forEach(el=>el.classList.add('hidden'));
+    document.getElementById('blade-skin-menu').classList.remove('hidden');
+    renderBladeGrid();
+}
+
+function renderBladeGrid() {
+    const grid = document.getElementById('blade-grid');
+    grid.innerHTML = '';
+    const all = Object.keys(BLADE_SKINS);
+    const owned = saveData.inventory.blades;
+    const current = saveData.settings.bladeSkin;
+    document.getElementById('blade-count').textContent = `${owned.length}/${all.length} UNLOCKED`;
+
+    all.forEach(id => {
+        const bd = BLADE_SKINS[id];
+        const isOwned = owned.includes(id);
+        const isCurrent = id === current;
+        const rc = RARITY[bd.rarity.toUpperCase()]?.color || '#555';
+
+        const cell = document.createElement('div');
+        cell.className = 'skin-cell' + (isCurrent?' selected':'') + (!isOwned?' locked':'');
+        cell.title = bd.name + ' (' + bd.rarity + ')';
+        cell.style.borderColor = isCurrent ? rc : (isOwned ? rc+'66' : '#333');
+
+        const cvs = document.createElement('canvas');
+        cvs.width=48; cvs.height=48;
+        cvs.style.width='48px'; cvs.style.height='48px';
+        cvs.style.imageRendering='pixelated';
+
+        if (isOwned) {
+            const cctx = cvs.getContext('2d');
+            drawBladeSkinIcon(cctx, (48-44)/2, (48-44)/2, 44, id, globalTick);
+        } else {
+            const lctx = cvs.getContext('2d');
+            lctx.fillStyle='#1a1a2e'; lctx.fillRect(0,0,48,48);
+            lctx.fillStyle='#333'; lctx.font='20px serif'; lctx.textAlign='center'; lctx.textBaseline='middle';
+            lctx.fillText('🔒',24,24);
+        }
+        cell.appendChild(cvs);
+
+        if (isOwned) {
+            const lbl = document.createElement('div');
+            lbl.style.cssText='font-size:0.3rem;color:#aaa;text-align:center;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:56px;';
+            lbl.textContent = bd.name;
+            cell.appendChild(lbl);
+            cell.onclick = () => {
+                saveData.settings.bladeSkin = id;
+                saveGame();
+                document.getElementById('selected-blade-name').textContent = bd.name.toUpperCase() + ' · ' + bd.rarity.toUpperCase();
+                document.getElementById('selected-blade-name').style.color = rc;
+                // Preview
+                const prev=document.getElementById('blade-preview-canvas');
+                if(prev){ const pc=prev.getContext('2d'); pc.clearRect(0,0,80,80); drawBladeSkinIcon(pc,4,4,72,id,globalTick); }
+                renderBladeGrid();
+            };
+        }
+        grid.appendChild(cell);
+    });
+}
+
 window.startGumball = function() {
     if (currentState !== GAME_STATE.MENU) return;
     currentState = GAME_STATE.GUMBALL; particles = [];
@@ -1554,7 +1997,7 @@ function weightedPick(items) {
 
 function grantRandomPrize(isGumball) {
     const dict   = isGumball ? SKINS : BACKGROUNDS;
-    const pool   = Object.keys(dict).filter(id=>id!=='stellar'&&id!=='wraith'&&id!=='sovereign'); // exclusive skins not in prize pool
+    const pool   = Object.keys(dict).filter(id=>!EXCLUSIVE_SKINS.includes(id)); // exclusive skins not in prize pool
     const unlocked = isGumball ? saveData.inventory.skins : saveData.inventory.bgs;
     const locked  = pool.filter(id=>!unlocked.includes(id));
     let prizeId, prizeName, prizeRarity, isDupe=false;
@@ -1605,19 +2048,152 @@ window.createParticles = function(x,y,color,count) {
     for (let i=0;i<count;i++) particles.push({ x,y, vx:(Math.random()-0.5)*8, vy:(Math.random()-0.5)*8, life:1.0, size:Math.random()*6+3, color });
 }
 
-window.spawnBlade = function() {
-    const tier = Math.floor(score / 75);
-    const size = 64;
-    // Tier 0: exact OG values — no scaling at all until score hits 75
-    const baseSpeed = tier === 0 ? 7.5 : Math.min(18, 7.5 + tier * 1.2);
-    const hSpeed    = tier === 0 ? 6   : Math.min(16, 6   + tier * 0.9);
-    const dir = Math.random() > 0.5 ? 1 : -1;
-    // Tier 0: OG rotation range (0.1–0.6), no tier scaling
-    const rotSpeed = dir * (0.1 + Math.random() * 0.5 + (tier > 0 ? tier * 0.04 : 0));
 
-    // Multi-blade spawning only kicks in at tier 3+
-    const count = (tier >= 6 && Math.random() < 0.3) ? 3
-                : (tier >= 3 && Math.random() < 0.35) ? 2 : 1;
+// ===================== BLADE RENDERER =====================
+window.drawBlade = function(ctx, bx, by, rot, size, tagged, t) {
+    const bd = BLADE_SKINS[saveData.settings.bladeSkin] || BLADE_SKINS['default_blade'];
+    const dashing = isDashing;
+    ctx.save();
+    ctx.translate(bx + size/2, by + size/2);
+    ctx.rotate(rot);
+
+    const R = size/2; // 32
+    const inR = R * 0.65; // 21
+    const col = dashing ? '#000' : (tagged ? '#22c55e' : bd.color);
+    const midCol = dashing ? '#111' : (tagged ? '#86efac' : lightenColor(bd.color, 0.35));
+    const hubCol = dashing ? '#000' : (tagged ? '#14532d' : darkenColor(bd.color, 0.3));
+
+    // Glow effect
+    if (!dashing && (bd.glow || tagged)) {
+        ctx.shadowBlur = tagged ? 14 : 18;
+        ctx.shadowColor = tagged ? '#22c55e' : bd.color;
+    }
+
+    // Animated fills
+    let fillStyle = col;
+    if (!dashing && bd.animated) {
+        const at = t || 0;
+        if (bd.rarity === 'amazing') {
+            const ag = ctx.createLinearGradient(-R,-R,R,R);
+            ag.addColorStop(0, `hsl(${(at*3)%360},100%,65%)`);
+            ag.addColorStop(0.33,`hsl(${(at*3+120)%360},100%,65%)`);
+            ag.addColorStop(0.66,`hsl(${(at*3+240)%360},100%,65%)`);
+            ag.addColorStop(1, `hsl(${(at*3)%360},100%,65%)`);
+            fillStyle = ag;
+        } else if (bd.rarity === 'legendary') {
+            const lg = ctx.createRadialGradient(0,0,4,0,0,R);
+            lg.addColorStop(0, `hsl(${(at*2)%360},100%,75%)`);
+            lg.addColorStop(1, darkenColor(bd.color, 0.4));
+            fillStyle = lg;
+        } else if (bd.rarity === 'mythic') {
+            const mg = ctx.createLinearGradient(-R,0,R,0);
+            mg.addColorStop(0, darkenColor(bd.color, 0.3));
+            mg.addColorStop(0.5, lightenColor(bd.color, 0.5));
+            mg.addColorStop(1, darkenColor(bd.color, 0.3));
+            fillStyle = mg;
+        } else if (bd.rarity === 'epic') {
+            const pulse = 0.6 + Math.sin(at * 0.08) * 0.3;
+            fillStyle = lerpColor(bd.color, '#ffffff', pulse * 0.3);
+        }
+    } else if (!dashing && bd.shimmer) {
+        const sg = ctx.createLinearGradient(-R,-R,R,R);
+        sg.addColorStop(0, darkenColor(bd.color,0.2));
+        sg.addColorStop(0.4, lightenColor(bd.color,0.5));
+        sg.addColorStop(0.6, lightenColor(bd.color,0.5));
+        sg.addColorStop(1, darkenColor(bd.color,0.2));
+        fillStyle = sg;
+    }
+
+    // 12-point star body
+    ctx.fillStyle = fillStyle;
+    ctx.beginPath();
+    for (let i=0; i<12; i++) {
+        const r = i%2===0 ? R : inR;
+        const a = (i/12)*Math.PI*2;
+        ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Hub disc
+    const hubGrd = ctx.createRadialGradient(-4,-4,2,0,0,inR*0.56);
+    hubGrd.addColorStop(0, lightenColor(midCol, 0.4));
+    hubGrd.addColorStop(1, darkenColor(midCol, 0.2));
+    ctx.fillStyle = dashing ? '#111' : hubGrd;
+    ctx.beginPath(); ctx.arc(0,0,inR*0.56,0,Math.PI*2); ctx.fill();
+
+    // Center bolt
+    ctx.fillStyle = hubCol;
+    ctx.fillRect(-5,-5,10,10);
+
+    // Ring
+    ctx.strokeStyle = dashing ? '#333' : (tagged ? '#14532d' : darkenColor(bd.color,0.5));
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0,0,10,0,Math.PI*2); ctx.stroke();
+
+    // Edge highlight on teeth
+    if (!dashing) {
+        ctx.strokeStyle = lightenColor(bd.color, 0.4);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i=0; i<12; i+=2) {
+            const a1 = (i/12)*Math.PI*2;
+            const a2 = ((i+1)/12)*Math.PI*2;
+            const a3 = ((i+2)/12)*Math.PI*2;
+            ctx.moveTo(Math.cos(a1)*R, Math.sin(a1)*R);
+            ctx.lineTo(Math.cos(a2)*inR, Math.sin(a2)*inR);
+            ctx.lineTo(Math.cos(a3)*R, Math.sin(a3)*R);
+        }
+        ctx.stroke();
+    }
+    ctx.restore();
+};
+
+// Color helpers for blade renderer
+function lightenColor(hex, amt) {
+    try {
+        let r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+        r=Math.min(255,r+Math.round(amt*255)); g=Math.min(255,g+Math.round(amt*255)); b=Math.min(255,b+Math.round(amt*255));
+        return `rgb(${r},${g},${b})`;
+    } catch(e){ return hex; }
+}
+function darkenColor(hex, amt) {
+    try {
+        let r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+        r=Math.max(0,r-Math.round(amt*255)); g=Math.max(0,g-Math.round(amt*255)); b=Math.max(0,b-Math.round(amt*255));
+        return `rgb(${r},${g},${b})`;
+    } catch(e){ return hex; }
+}
+function lerpColor(hex1, hex2, t) {
+    try {
+        let r1=parseInt(hex1.slice(1,3),16),g1=parseInt(hex1.slice(3,5),16),b1=parseInt(hex1.slice(5,7),16);
+        let r2=parseInt(hex2.slice(1,3),16),g2=parseInt(hex2.slice(3,5),16),b2=parseInt(hex2.slice(5,7),16);
+        return `rgb(${Math.round(r1+(r2-r1)*t)},${Math.round(g1+(g2-g1)*t)},${Math.round(b1+(b2-b1)*t)})`;
+    } catch(e){ return hex1; }
+}
+
+window.spawnBlade = function() {
+    const size = 64;
+    const dir = Math.random() > 0.5 ? 1 : -1;
+
+    // Speed: OG (7.5) until score 200, then slowly ramps. Cap at 12.
+    const speedTier = Math.max(0, score - 200);
+    const baseSpeed = Math.min(12, 7.5 + speedTier * 0.008);
+    const hSpeed    = Math.min(9,  6   + speedTier * 0.006);
+    const rotSpeed  = dir * (0.1 + Math.random() * 0.5 + (speedTier > 0 ? speedTier * 0.0003 : 0));
+
+    // Count: 1 blade until score 100.
+    // Score 100+: occasional 2 (20% chance).
+    // Score 200+: more frequent 2 (40%), occasional 3 (15%).
+    // Score 350+: frequent 2 (55%), moderate 3 (25%).
+    let count = 1;
+    if (score >= 350) {
+        count = Math.random() < 0.25 ? 3 : Math.random() < 0.55 ? 2 : 1;
+    } else if (score >= 200) {
+        count = Math.random() < 0.15 ? 3 : Math.random() < 0.40 ? 2 : 1;
+    } else if (score >= 100) {
+        count = Math.random() < 0.20 ? 2 : 1;
+    }
 
     for (let s = 0; s < count; s++) {
         const x = Math.random() * (width - size);
@@ -2504,6 +3080,282 @@ window.drawBackground = function(ctx,w,h,tick) {
         // Stars
         stars.forEach(s=>{ if(s.y<h*0.3){ ctx.fillStyle=`rgba(255,255,255,${0.2+Math.sin(s.blink*0.05)*0.15})`; ctx.fillRect(s.x,s.y,s.size,s.size); } });
     }
+    else if (bg.type==='greaser_lane') {
+        // GREASER LANE — 1950s car workshop exterior at dusk, thunderbird outside
+        const t = tick || 0;
+
+        // ── Sky — warm amber/orange 50s dusk ──
+        const skyGrd = ctx.createLinearGradient(0,0,0,h*0.55);
+        skyGrd.addColorStop(0,'#1a0a02');
+        skyGrd.addColorStop(0.3,'#4a1a05');
+        skyGrd.addColorStop(0.6,'#8b3a0a');
+        skyGrd.addColorStop(1,'#c4560e');
+        ctx.fillStyle=skyGrd; ctx.fillRect(0,0,w,h*0.55);
+
+        // ── Stars (faint, it's dusk) ──
+        stars.forEach(s=>{ if(s.y<h*0.4){ ctx.fillStyle=`rgba(255,230,180,${0.1+Math.sin(s.blink*0.03)*0.08})`; ctx.fillRect(s.x,s.y*0.7,s.size,s.size); } });
+
+        // ── Moon rising low ──
+        ctx.fillStyle='rgba(255,220,140,0.7)';
+        ctx.beginPath(); ctx.arc(w*0.85,h*0.12,22,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='rgba(200,140,60,0.25)';
+        ctx.beginPath(); ctx.arc(w*0.85,h*0.12,34,0,Math.PI*2); ctx.fill();
+
+        // ── Road / ground — cracked asphalt ──
+        const groundY2 = h*0.54;
+        const groundGrd = ctx.createLinearGradient(0,groundY2,0,h);
+        groundGrd.addColorStop(0,'#111009'); groundGrd.addColorStop(1,'#0a0905');
+        ctx.fillStyle=groundGrd; ctx.fillRect(0,groundY2,w,h-groundY2);
+
+        // Road cracks
+        ctx.strokeStyle='rgba(255,255,255,0.06)'; ctx.lineWidth=1;
+        [[w*0.1,groundY2+10,w*0.18,h-20],[w*0.4,groundY2+5,w*0.38,h-10],[w*0.65,groundY2+15,w*0.72,h-15],[w*0.85,groundY2+8,w*0.9,h-25]].forEach(([x1,y1,x2,y2])=>{
+            ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+        });
+
+        // Road center line (faded yellow dashes)
+        ctx.strokeStyle='rgba(200,160,50,0.2)'; ctx.lineWidth=3; ctx.setLineDash([18,14]);
+        ctx.beginPath(); ctx.moveTo(0,groundY2+18); ctx.lineTo(w,groundY2+18); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // ── Workshop building (left 60% of screen) ──
+        const bX=0, bW=w*0.6, bH=h*0.45, bY=groundY2-bH;
+
+        // Building wall — weathered brick/cream
+        const wallGrd=ctx.createLinearGradient(bX,bY,bX,groundY2);
+        wallGrd.addColorStop(0,'#2a1e12'); wallGrd.addColorStop(1,'#1e1509');
+        ctx.fillStyle=wallGrd; ctx.fillRect(bX,bY,bW,bH+2);
+
+        // Brick texture lines
+        ctx.strokeStyle='rgba(0,0,0,0.25)'; ctx.lineWidth=1;
+        for(let brow=0;brow<8;brow++){
+            const by2=bY+brow*(bH/8);
+            ctx.beginPath(); ctx.moveTo(bX,by2); ctx.lineTo(bX+bW,by2); ctx.stroke();
+            const offset=brow%2===0?0:w*0.04;
+            for(let bcol=0;bcol<16;bcol++){
+                const bx2=bX+offset+bcol*(bW/8);
+                ctx.beginPath(); ctx.moveTo(bx2,by2); ctx.lineTo(bx2,by2+bH/8); ctx.stroke();
+            }
+        }
+
+        // Roof edge overhang
+        ctx.fillStyle='#120d07'; ctx.fillRect(bX-6,bY-8,bW+12,16);
+        ctx.fillStyle='rgba(255,150,50,0.08)';
+        ctx.fillRect(bX-6,bY+8,bW+12,4);
+
+        // ── Big garage door (open, showing dark interior) ──
+        const gdX=bW*0.18, gdW=bW*0.52, gdH=bH*0.68, gdY=groundY2-gdH;
+        // Interior darkness
+        const intGrd=ctx.createLinearGradient(gdX,gdY,gdX,groundY2);
+        intGrd.addColorStop(0,'#050300'); intGrd.addColorStop(1,'#0a0700');
+        ctx.fillStyle=intGrd; ctx.fillRect(gdX,gdY,gdW,gdH);
+
+        // Interior details — lift hoist, shelves silhouettes
+        ctx.fillStyle='rgba(255,150,50,0.06)';
+        ctx.fillRect(gdX+gdW*0.35,gdY+gdH*0.1,8,gdH*0.7); // lift arm
+        ctx.fillRect(gdX+gdW*0.2,gdY+gdH*0.15,gdW*0.12,4); // shelf
+        ctx.fillRect(gdX+gdW*0.6,gdY+gdH*0.2,gdW*0.12,4);
+
+        // Interior warm shop light glow
+        const shopGlow=0.12+Math.sin(t*0.04)*0.04;
+        const shopGrd=ctx.createRadialGradient(gdX+gdW/2,gdY+gdH*0.3,0,gdX+gdW/2,gdY+gdH*0.3,gdW*0.55);
+        shopGrd.addColorStop(0,`rgba(255,160,60,${shopGlow})`);
+        shopGrd.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.fillStyle=shopGrd; ctx.fillRect(gdX,gdY,gdW,gdH);
+
+        // Garage door frame (metal trim)
+        ctx.strokeStyle='#2a1e12'; ctx.lineWidth=6;
+        ctx.strokeRect(gdX,gdY,gdW,gdH);
+        ctx.strokeStyle='#3d2e1a'; ctx.lineWidth=3;
+        ctx.strokeRect(gdX+3,gdY+3,gdW-6,gdH-6);
+
+        // Garage door panels (rolled up — horizontal lines at top)
+        ctx.fillStyle='#1e1409';
+        for(let dp=0;dp<4;dp++) ctx.fillRect(gdX+3,gdY+3+dp*10,gdW-6,8);
+
+        // ── Workshop sign ──
+        const signX=bW*0.12, signY=bY+bH*0.1, signW=bW*0.28, signH=bH*0.14;
+        // Sign board
+        ctx.fillStyle='#7c1d1d'; ctx.fillRect(signX,signY,signW,signH);
+        ctx.strokeStyle='#fbbf24'; ctx.lineWidth=2; ctx.strokeRect(signX+2,signY+2,signW-4,signH-4);
+        // Neon flicker
+        const neonFlicker=0.7+Math.sin(t*0.18)*0.3*(Math.sin(t*0.57)>0.8?0.3:1);
+        ctx.fillStyle=`rgba(251,191,36,${neonFlicker})`;
+        ctx.font=`bold ${Math.floor(signH*0.38)}px "Press Start 2P",monospace`;
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.shadowBlur=8*neonFlicker; ctx.shadowColor='#fbbf24';
+        ctx.fillText("JOE'S GARAGE",signX+signW/2,signY+signH*0.38);
+        ctx.font=`${Math.floor(signH*0.26)}px "Press Start 2P",monospace`;
+        ctx.fillStyle=`rgba(251,191,36,${neonFlicker*0.8})`;
+        ctx.fillText('AUTO & BODY',signX+signW/2,signY+signH*0.72);
+        ctx.shadowBlur=0; ctx.textAlign='left';
+
+        // ── Window with warm light (right of sign) ──
+        const winX=bW*0.06, winY=bY+bH*0.32, winW=bW*0.1, winH=bH*0.18;
+        const winGlow=0.4+Math.sin(t*0.05)*0.15;
+        ctx.fillStyle=`rgba(255,180,80,${winGlow})`; ctx.fillRect(winX,winY,winW,winH);
+        // Window pane cross
+        ctx.strokeStyle='#1e1409'; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(winX+winW/2,winY); ctx.lineTo(winX+winW/2,winY+winH); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(winX,winY+winH/2); ctx.lineTo(winX+winW,winY+winH/2); ctx.stroke();
+        ctx.strokeStyle='#3d2e1a'; ctx.lineWidth=3; ctx.strokeRect(winX,winY,winW,winH);
+        // Warm glow spilling out
+        const winSpillGrd=ctx.createRadialGradient(winX+winW/2,winY+winH,0,winX+winW/2,winY+winH,60);
+        winSpillGrd.addColorStop(0,`rgba(255,160,60,${winGlow*0.2})`);
+        winSpillGrd.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.fillStyle=winSpillGrd; ctx.fillRect(winX-30,winY,winW+60,winH+60);
+
+        // ── Oil drum / barrel cluster ──
+        [w*0.58,w*0.62].forEach((dx,di)=>{
+            const dY=groundY2-26-di*4;
+            ctx.fillStyle=di===0?'#1e3a1e':'#3a1a05';
+            ctx.beginPath(); ctx.ellipse(dx,dY,10,6,0,0,Math.PI*2); ctx.fill();
+            ctx.fillRect(dx-10,dY,20,22);
+            ctx.beginPath(); ctx.ellipse(dx,dY+22,10,6,0,0,Math.PI*2); ctx.fill();
+            ctx.strokeStyle=di===0?'#4a7a4a':'#7a3a0a'; ctx.lineWidth=1.5;
+            ctx.beginPath(); ctx.ellipse(dx,dY+8,10,6,0,0,Math.PI*2); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(dx,dY+16,10,6,0,0,Math.PI*2); ctx.stroke();
+        });
+
+        // ── 1957 Thunderbird (right side of screen, parked) ──
+        const carX=w*0.64, carY=groundY2-40, carW=w*0.34, carH=38;
+
+        // Car shadow
+        ctx.fillStyle='rgba(0,0,0,0.5)';
+        ctx.beginPath(); ctx.ellipse(carX+carW/2,groundY2-3,carW*0.45,8,0,0,Math.PI*2); ctx.fill();
+
+        // Car body — iconic 50s turquoise/teal
+        const carBodyGrd=ctx.createLinearGradient(carX,carY,carX,carY+carH);
+        carBodyGrd.addColorStop(0,'#3dd6c8');
+        carBodyGrd.addColorStop(0.4,'#0e9488');
+        carBodyGrd.addColorStop(1,'#065f46');
+        ctx.fillStyle=carBodyGrd;
+        // Main body shape (rounded 50s profile)
+        ctx.beginPath();
+        ctx.moveTo(carX+carW*0.05,carY+carH);
+        ctx.lineTo(carX+carW*0.05,carY+carH*0.5);
+        ctx.quadraticCurveTo(carX+carW*0.1,carY+carH*0.1,carX+carW*0.25,carY+carH*0.05);
+        ctx.lineTo(carX+carW*0.72,carY+carH*0.05);
+        ctx.quadraticCurveTo(carX+carW*0.88,carY+carH*0.1,carX+carW*0.95,carY+carH*0.5);
+        ctx.lineTo(carX+carW,carY+carH);
+        ctx.closePath(); ctx.fill();
+
+        // Car roof (darker)
+        ctx.fillStyle='#087866';
+        ctx.beginPath();
+        ctx.moveTo(carX+carW*0.22,carY+carH*0.48);
+        ctx.quadraticCurveTo(carX+carW*0.26,carY-2,carX+carW*0.35,carY+carH*0.02);
+        ctx.lineTo(carX+carW*0.65,carY+carH*0.02);
+        ctx.quadraticCurveTo(carX+carW*0.76,carY-2,carX+carW*0.78,carY+carH*0.48);
+        ctx.closePath(); ctx.fill();
+
+        // Windshield (pale reflection)
+        const wsGrd=ctx.createLinearGradient(carX+carW*0.32,carY,carX+carW*0.32,carY+carH*0.45);
+        wsGrd.addColorStop(0,'rgba(180,230,230,0.55)');
+        wsGrd.addColorStop(1,'rgba(0,60,50,0.3)');
+        ctx.fillStyle=wsGrd;
+        ctx.beginPath();
+        ctx.moveTo(carX+carW*0.33,carY+carH*0.44);
+        ctx.lineTo(carX+carW*0.37,carY+carH*0.06);
+        ctx.lineTo(carX+carW*0.62,carY+carH*0.06);
+        ctx.lineTo(carX+carW*0.65,carY+carH*0.44);
+        ctx.closePath(); ctx.fill();
+
+        // Side windows
+        ctx.fillStyle='rgba(140,210,210,0.35)';
+        ctx.fillRect(carX+carW*0.24,carY+carH*0.18,carW*0.07,carH*0.24);
+        ctx.fillRect(carX+carW*0.67,carY+carH*0.18,carW*0.08,carH*0.24);
+
+        // Chrome trim line (the classic 50s two-tone strip)
+        ctx.fillStyle='#c8e6e4';
+        ctx.fillRect(carX+carW*0.05,carY+carH*0.5,carW*0.9,3);
+
+        // Chrome bumper front
+        const bumperGrd=ctx.createLinearGradient(carX+carW*0.82,0,carX+carW,0);
+        bumperGrd.addColorStop(0,'#cbd5e1'); bumperGrd.addColorStop(0.5,'#f1f5f9'); bumperGrd.addColorStop(1,'#94a3b8');
+        ctx.fillStyle=bumperGrd;
+        ctx.beginPath(); ctx.roundRect(carX+carW*0.86,carY+carH*0.72,carW*0.16,6,3); ctx.fill();
+
+        // Chrome bumper rear
+        ctx.fillStyle=bumperGrd;
+        ctx.beginPath(); ctx.roundRect(carX-carW*0.03,carY+carH*0.72,carW*0.14,6,3); ctx.fill();
+
+        // Tail fins (iconic Thunderbird)
+        ctx.fillStyle='#065f46';
+        // Left fin
+        ctx.beginPath();
+        ctx.moveTo(carX+carW*0.06,carY+carH*0.5);
+        ctx.lineTo(carX-carW*0.02,carY+carH*0.25);
+        ctx.lineTo(carX+carW*0.16,carY+carH*0.5);
+        ctx.closePath(); ctx.fill();
+        // Right fin
+        ctx.beginPath();
+        ctx.moveTo(carX+carW*0.86,carY+carH*0.5);
+        ctx.lineTo(carX+carW*1.02,carY+carH*0.25);
+        ctx.lineTo(carX+carW*0.94,carY+carH*0.5);
+        ctx.closePath(); ctx.fill();
+
+        // Tail lights (red glowing)
+        const tlGlow=0.7+Math.sin(t*0.06)*0.3;
+        ctx.fillStyle=`rgba(239,68,68,${tlGlow})`;
+        ctx.beginPath(); ctx.ellipse(carX+carW*0.07,carY+carH*0.38,4,6,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle=`rgba(239,68,68,${tlGlow*0.4})`;
+        ctx.beginPath(); ctx.ellipse(carX+carW*0.07,carY+carH*0.38,8,12,-0.2,0,Math.PI*2); ctx.fill();
+
+        // Headlights (right side, glowing amber)
+        const hlGlow=0.6+Math.sin(t*0.08+1)*0.3;
+        ctx.fillStyle=`rgba(255,200,80,${hlGlow})`;
+        ctx.beginPath(); ctx.ellipse(carX+carW*0.97,carY+carH*0.4,5,7,0,0,Math.PI*2); ctx.fill();
+        // Headlight beam spilling on ground
+        const beamGrd=ctx.createRadialGradient(carX+carW,carY+carH*0.5,0,carX+carW+50,groundY2,60);
+        beamGrd.addColorStop(0,`rgba(255,200,80,${hlGlow*0.15})`);
+        beamGrd.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.fillStyle=beamGrd; ctx.fillRect(carX+carW*0.9,carY,w,h);
+
+        // Wheels (hubcaps + rubber)
+        [carX+carW*0.22, carX+carW*0.76].forEach(wx=>{
+            const wy=groundY2-6;
+            ctx.fillStyle='#111'; ctx.beginPath(); ctx.arc(wx,wy,14,0,Math.PI*2); ctx.fill();
+            // Chrome hubcap
+            const hubGrd2=ctx.createRadialGradient(wx-3,wy-3,2,wx,wy,10);
+            hubGrd2.addColorStop(0,'#e2e8f0'); hubGrd2.addColorStop(0.5,'#94a3b8'); hubGrd2.addColorStop(1,'#334155');
+            ctx.fillStyle=hubGrd2; ctx.beginPath(); ctx.arc(wx,wy,10,0,Math.PI*2); ctx.fill();
+            // Hubcap spokes
+            ctx.strokeStyle='rgba(255,255,255,0.4)'; ctx.lineWidth=1;
+            for(let sp=0;sp<6;sp++){
+                const sa=(sp/6)*Math.PI*2+t*0.01;
+                ctx.beginPath(); ctx.moveTo(wx+Math.cos(sa)*3,wy+Math.sin(sa)*3); ctx.lineTo(wx+Math.cos(sa)*9,wy+Math.sin(sa)*9); ctx.stroke();
+            }
+            // Center cap
+            ctx.fillStyle='#f1f5f9'; ctx.beginPath(); ctx.arc(wx,wy,3,0,Math.PI*2); ctx.fill();
+        });
+
+        // ── Ground reflection of neon sign ──
+        const refGrd=ctx.createLinearGradient(signX,groundY2,signX,groundY2+40);
+        refGrd.addColorStop(0,`rgba(251,191,36,${neonFlicker*0.06})`);
+        refGrd.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.fillStyle=refGrd; ctx.fillRect(signX-20,groundY2,signW+40,40);
+
+        // ── Overhead string lights (Edison bulbs) ──
+        const bulbY=bY+bH*0.08;
+        ctx.strokeStyle='rgba(100,80,40,0.5)'; ctx.lineWidth=1;
+        ctx.beginPath(); ctx.moveTo(0,bulbY); ctx.lineTo(w*0.6,bulbY); ctx.stroke();
+        for(let bl=0;bl<9;bl++){
+            const bx3=bl*(w*0.6/8);
+            const sag=Math.sin((bl/8)*Math.PI)*12;
+            const bulbBrightness=0.5+Math.sin(t*0.04+bl*0.7)*0.3*(Math.sin(t*0.13+bl)>0.6?0.5:1);
+            // Wire sag
+            if(bl>0){
+                ctx.strokeStyle='rgba(100,80,40,0.4)'; ctx.lineWidth=1;
+                ctx.beginPath(); ctx.moveTo((bl-1)*(w*0.6/8),bulbY); ctx.quadraticCurveTo(bx3-w*0.6/16,bulbY+sag/2,bx3,bulbY+sag); ctx.stroke();
+            }
+            // Bulb
+            ctx.fillStyle=`rgba(255,200,80,${bulbBrightness})`;
+            ctx.beginPath(); ctx.arc(bx3,bulbY+sag,4,0,Math.PI*2); ctx.fill();
+            ctx.fillStyle=`rgba(255,220,120,${bulbBrightness*0.3})`;
+            ctx.beginPath(); ctx.arc(bx3,bulbY+sag,10,0,Math.PI*2); ctx.fill();
+        }
+    }
 }
 
 // ===================== SKIN RENDERER =====================
@@ -2604,36 +3456,7 @@ window.drawSkin = function(ctx, x, y, size, skinId, frame) {
         ctx.fillRect(10,14,4,4); ctx.fillRect(18,14,4,4);
         ctx.fillStyle='#000'; ctx.fillRect(11,15,2,2); ctx.fillRect(19,15,2,2);
     }
-    else if(skin.type==='wraith'){
-        // Phantom #1 reward — deep purple ghostly crown with glowing eyes
-        const t=globalTick||0;
-        // Pulsing void body
-        const pulse=0.6+Math.sin(t*0.07)*0.3;
-        const wGrd=ctx.createRadialGradient(s/2,s/2,2,s/2,s/2,s/2);
-        wGrd.addColorStop(0,`rgba(120,60,220,${pulse})`);
-        wGrd.addColorStop(0.5,`rgba(60,0,140,${pulse*0.8})`);
-        wGrd.addColorStop(1,`rgba(10,0,40,${pulse*0.5})`);
-        ctx.fillStyle=wGrd; ctx.fillRect(0,0,s,s);
-        // Drifting ghost wisps
-        for(let i=0;i<5;i++){
-            const wx=s/2+Math.cos(t*0.05+i*1.25)*10;
-            const wy=s/2+Math.sin(t*0.05+i*1.25)*8;
-            ctx.fillStyle=`rgba(180,100,255,${0.15+Math.sin(t*0.08+i)*0.1})`;
-            ctx.beginPath(); ctx.arc(wx,wy,4,0,Math.PI*2); ctx.fill();
-        }
-        // Dark phantom crown
-        ctx.fillStyle='#2d0060';
-        ctx.fillRect(6,2,20,6);
-        ctx.fillRect(4,6,4,4); ctx.fillRect(14,0,4,6); ctx.fillRect(24,6,4,4);
-        // Purple gem on crown
-        ctx.fillStyle='#a855f7'; ctx.fillRect(14,1,4,4);
-        // Glowing purple eyes
-        const eyeGlow=0.7+Math.sin(t*0.1)*0.3;
-        ctx.fillStyle=`rgba(200,100,255,${eyeGlow})`;
-        ctx.fillRect(10,14,5,5); ctx.fillRect(17,14,5,5);
-        ctx.fillStyle='#fff'; ctx.fillRect(11,15,3,3); ctx.fillRect(18,15,3,3);
-        ctx.fillStyle='#7c3aed'; ctx.fillRect(12,16,2,2); ctx.fillRect(19,16,2,2);
-    }
+
     else if(skin.type==='sovereign'){
         // Completion reward — every skin + bg unlocked. White-gold iridescent, all trails combined
         const t=globalTick||0;
@@ -2671,6 +3494,185 @@ window.drawSkin = function(ctx, x, y, size, skinId, frame) {
         ctx.fillRect(10,15,4,4); ctx.fillRect(18,15,4,4);
         ctx.fillStyle=`hsl(${(t*3)%360},100%,55%)`;
         ctx.fillRect(11,16,2,2); ctx.fillRect(19,16,2,2);
+    }
+    else if(skin.type==='arkprobia'){
+        // Arkprobia/Surya — Indian guy, epic animated skin
+        const t=globalTick||0;
+        // Rich warm brown skin tone
+        const skinTone='#c2844a';
+        const darkTone='#a0632a';
+        // Body — traditional kurta with saffron/orange/green (Indian flag colors)
+        const kurGrd=ctx.createLinearGradient(0,0,s,s);
+        kurGrd.addColorStop(0,'#ff9933'); // saffron
+        kurGrd.addColorStop(0.5,'#ffffff');
+        kurGrd.addColorStop(1,'#138808'); // green
+        ctx.fillStyle=kurGrd; ctx.fillRect(0,0,s,s);
+        // Animated chakra wheel on chest
+        const chakraHue=(t*4)%360;
+        ctx.strokeStyle=`hsl(${chakraHue},100%,55%)`; ctx.lineWidth=1.5;
+        ctx.beginPath(); ctx.arc(16,18,6,0,Math.PI*2); ctx.stroke();
+        for(let i=0;i<8;i++){
+            const a=(i/8)*Math.PI*2+t*0.06;
+            ctx.beginPath(); ctx.moveTo(16+Math.cos(a)*2,18+Math.sin(a)*2);
+            ctx.lineTo(16+Math.cos(a)*6,18+Math.sin(a)*6); ctx.stroke();
+        }
+        // Face — warm brown
+        ctx.fillStyle=skinTone; ctx.fillRect(8,6,16,14);
+        ctx.fillStyle=darkTone; ctx.fillRect(8,6,16,3); // hair
+        // Dark hair
+        ctx.fillStyle='#1a0a00'; ctx.fillRect(8,4,16,5);
+        // Traditional bindi — animated red dot
+        const bindiBrightness=0.7+Math.sin(t*0.1)*0.3;
+        ctx.fillStyle=`rgba(220,38,38,${bindiBrightness})`;
+        ctx.beginPath(); ctx.arc(16,8,1.5,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='rgba(255,150,100,0.4)';
+        ctx.beginPath(); ctx.arc(16,8,3,0,Math.PI*2); ctx.fill();
+        // Eyes — dark brown with whites
+        ctx.fillStyle='#fff'; ctx.fillRect(10,12,4,3); ctx.fillRect(18,12,4,3);
+        ctx.fillStyle='#3b1a00'; ctx.fillRect(11,13,2,2); ctx.fillRect(19,13,2,2);
+        // Smile
+        ctx.fillStyle=darkTone; ctx.fillRect(12,18,8,2); ctx.fillRect(10,17,2,1); ctx.fillRect(20,17,2,1);
+        // Crown/turban — saffron orange with gold trim and spinning gem
+        ctx.fillStyle='#ff9933';
+        ctx.fillRect(6,0,20,6);
+        ctx.fillRect(4,2,24,3);
+        ctx.fillStyle='#fbbf24'; // gold trim
+        ctx.fillRect(6,5,20,2);
+        ctx.fillRect(4,3,2,2); ctx.fillRect(26,3,2,2);
+        // Spinning gem on turban
+        const gemHue2=(t*5)%360;
+        ctx.fillStyle=`hsl(${gemHue2},100%,65%)`;
+        ctx.beginPath(); ctx.arc(16,3,2.5,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='rgba(255,255,255,0.8)';
+        ctx.beginPath(); ctx.arc(15,2,1,0,Math.PI*2); ctx.fill();
+        // Animated golden aura around body
+        const auraAlpha=0.12+Math.sin(t*0.07)*0.08;
+        ctx.strokeStyle=`rgba(251,191,36,${auraAlpha*3})`; ctx.lineWidth=3;
+        ctx.strokeRect(2,2,s-4,s-4);
+    }
+    else if(skin.type==='joey'){
+        // GreaserboyJoey — classic ducktail pompadour, leather jacket, cocky smirk
+        const t=globalTick||0;
+        // Leather jacket — deep black with red lining
+        ctx.fillStyle='#111'; ctx.fillRect(0,0,s,s);
+        ctx.fillStyle='#1a0000';
+        ctx.fillRect(0,14,6,s-14); ctx.fillRect(s-6,14,6,s-14); // lapels
+        // Red jacket lining/collar
+        ctx.fillStyle='#7f1d1d';
+        ctx.fillRect(0,14,4,10); ctx.fillRect(s-4,14,4,10);
+        ctx.fillRect(4,14,s-8,3);
+        // White t-shirt under
+        ctx.fillStyle='#f9fafb'; ctx.fillRect(10,17,12,s-17);
+        // Silver jacket buttons
+        ctx.fillStyle='#cbd5e1';
+        ctx.fillRect(14,20,4,2); ctx.fillRect(14,24,4,2); ctx.fillRect(14,28,4,2);
+        // Skin tone face
+        ctx.fillStyle='#f5cba7'; ctx.fillRect(7,6,18,12);
+        // Pompadour — black hair swept up and back
+        ctx.fillStyle='#111';
+        ctx.fillRect(5,1,22,8); // hair base
+        ctx.fillRect(3,3,4,5);  // left wave
+        ctx.fillRect(s-7,3,4,5); // right wave
+        ctx.fillRect(7,0,18,4); // top sweep
+        // Greased shine highlight on hair
+        ctx.fillStyle='rgba(255,255,255,0.18)';
+        ctx.fillRect(10,1,8,3);
+        // Eyes — half-lidded cool look
+        ctx.fillStyle='#1a0a00'; ctx.fillRect(10,11,4,2); ctx.fillRect(19,11,4,2);
+        ctx.fillStyle='rgba(255,255,255,0.6)'; ctx.fillRect(10,11,2,1); ctx.fillRect(19,11,2,1);
+        // Smirk — one side raised
+        ctx.fillStyle='#c0795a';
+        ctx.fillRect(12,17,6,2); ctx.fillRect(18,16,2,2);
+        // Cigarette behind ear
+        ctx.fillStyle='#f9fafb'; ctx.fillRect(s-4,9,2,6);
+        ctx.fillStyle='#ef4444'; ctx.fillRect(s-4,9,2,2);
+        // Animated jacket shimmer
+        const shimmer=Math.sin(t*0.07)*0.06+0.06;
+        ctx.fillStyle=`rgba(255,255,255,${shimmer})`; ctx.fillRect(2,14,2,s-16);
+    }
+    else if(skin.type==='tony'){
+        // Tony the Greaser — wider build, side-part slick hair, chain visible, tattoo on arm
+        const t=globalTick||0;
+        // Heavy black leather jacket with silver studs
+        ctx.fillStyle='#0d0d0d'; ctx.fillRect(0,0,s,s);
+        ctx.fillStyle='#1c1c1c'; ctx.fillRect(2,14,s-4,s-14); // jacket body texture
+        // Silver studs along collar and cuff
+        ctx.fillStyle='#94a3b8';
+        for(let i=0;i<5;i++){ ctx.beginPath(); ctx.arc(4+i*6,14,1.5,0,Math.PI*2); ctx.fill(); }
+        for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(2,18+i*4,1.2,0,Math.PI*2); ctx.fill(); }
+        for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(s-2,18+i*4,1.2,0,Math.PI*2); ctx.fill(); }
+        // Gold chain
+        ctx.strokeStyle='#fbbf24'; ctx.lineWidth=1.5;
+        ctx.beginPath();
+        ctx.moveTo(10,14); ctx.quadraticCurveTo(16,20,22,14); ctx.stroke();
+        // Tattoo on right arm — small anchor
+        ctx.fillStyle='#1d4ed8'; ctx.fillRect(s-5,20,3,5); ctx.fillRect(s-7,22,7,2);
+        ctx.beginPath(); ctx.arc(s-3.5,25,2,0,Math.PI*2); ctx.stroke();
+        // White undershirt
+        ctx.fillStyle='#e5e7eb'; ctx.fillRect(11,16,10,s-16);
+        // Face — wider jaw, stubble
+        ctx.fillStyle='#d4a574'; ctx.fillRect(7,5,18,14);
+        // Stubble
+        for(let sx=8;sx<26;sx+=2){ for(let sy=15;sy<19;sy+=2){
+            if(Math.sin(sx*3.1+sy*2.7)>0.3){ ctx.fillStyle='rgba(80,40,20,0.5)'; ctx.fillRect(sx,sy,1,1); }
+        }}
+        // Side-part slick hair
+        ctx.fillStyle='#0a0500';
+        ctx.fillRect(5,2,22,7);
+        ctx.fillRect(5,2,10,3); // left heavy part
+        ctx.fillRect(4,4,2,5);
+        // Hair part line (lighter)
+        ctx.fillStyle='rgba(255,255,255,0.1)'; ctx.fillRect(14,2,2,6);
+        // Eyes — intense, heavy brow
+        ctx.fillStyle='#111'; ctx.fillRect(8,9,2,3); ctx.fillRect(21,9,2,3); // brows
+        ctx.fillStyle='#3b1a00'; ctx.fillRect(9,11,4,3); ctx.fillRect(20,11,4,3);
+        ctx.fillStyle='rgba(255,255,255,0.5)'; ctx.fillRect(9,11,2,1); ctx.fillRect(20,11,2,1);
+        // Neutral tight expression
+        ctx.fillStyle='#a0614a'; ctx.fillRect(12,18,8,2);
+    }
+    else if(skin.type==='josh'){
+        // Greaser Josh — lean, rebellious, rolled sleeves, switchblade in pocket
+        const t=globalTick||0;
+        // Brown leather jacket — lighter, worn look
+        ctx.fillStyle='#2d1b0e'; ctx.fillRect(0,0,s,s);
+        // Worn patches / scuffs
+        ctx.fillStyle='#3d2614';
+        ctx.fillRect(0,14,s,2); // shoulder seam
+        ctx.fillRect(4,14,s-8,s-14);
+        // Worn elbow patches
+        ctx.fillStyle='#1a0d05';
+        ctx.fillRect(0,22,5,6); ctx.fillRect(s-5,22,5,6);
+        // Rolled sleeve showing arm skin
+        ctx.fillStyle='#c8956c'; ctx.fillRect(0,26,4,6); ctx.fillRect(s-4,26,4,6);
+        ctx.fillStyle='#2d1b0e'; ctx.fillRect(0,24,4,3); ctx.fillRect(s-4,24,4,3); // roll cuff
+        // Black tee underneath
+        ctx.fillStyle='#0a0a0a'; ctx.fillRect(10,16,12,s-16);
+        // White text on tee (tiny "R&R" motif)
+        ctx.fillStyle='rgba(255,255,255,0.25)'; ctx.fillRect(14,20,4,1); ctx.fillRect(13,22,6,1);
+        // Switchblade in breast pocket
+        ctx.fillStyle='#374151'; ctx.fillRect(s-7,15,4,7);
+        ctx.fillStyle='#9ca3af'; ctx.fillRect(s-6,14,2,2);
+        // Face — angular, sideburns
+        ctx.fillStyle='#c8956c'; ctx.fillRect(7,5,18,14);
+        // Sideburns
+        ctx.fillStyle='#111'; ctx.fillRect(6,9,3,6); ctx.fillRect(s-9,9,3,6);
+        // Quiff hairstyle — shorter, forward-swept
+        ctx.fillStyle='#111';
+        ctx.fillRect(6,2,20,7);
+        ctx.fillRect(8,0,14,4);
+        ctx.fillRect(6,2,6,5); // left body
+        ctx.fillRect(s-12,2,6,5); // right body
+        // Quiff forward sweep
+        ctx.fillRect(10,0,12,3);
+        ctx.fillStyle='rgba(255,255,255,0.15)'; ctx.fillRect(11,0,6,2); // gloss
+        // Eyes — one slightly squinted (suspicious/cool)
+        ctx.fillStyle='#2d1b0e'; ctx.fillRect(9,10,4,3); ctx.fillRect(19,10,4,3);
+        ctx.fillStyle='rgba(255,255,255,0.5)'; ctx.fillRect(9,10,2,1); ctx.fillRect(19,10,2,1);
+        ctx.fillStyle='#111'; ctx.fillRect(9,9,4,1); ctx.fillRect(19,9,5,1); // left brow, right heavier
+        // Animated smirk side — wiggles on tick
+        const smirkPhase=Math.floor(t*0.03)%2;
+        ctx.fillStyle='#8b5a3c';
+        ctx.fillRect(11,17,7,2); ctx.fillRect(18+(smirkPhase?1:0),16,2,2);
     }
     else {
         ctx.fillStyle='#fff'; ctx.fillRect(4,8,8,8); ctx.fillRect(20,8,8,8);
@@ -2899,7 +3901,7 @@ window.showSkins       = function() { stopMenuMusic(); document.getElementById('
 window.showBackgrounds = function() { stopMenuMusic(); document.getElementById('menu').classList.add('hidden'); document.getElementById('bg-menu').classList.remove('hidden');  renderGrid('bg'); }
 window.showLeaderboard = function() {
     document.getElementById('leaderboard-modal').classList.remove('hidden');
-    window.switchLbTab('classic');
+    window.switchLbTab('classic'); // always open on classic tab
 }
 window.showChangelog   = function() { document.getElementById('changelog-modal').classList.remove('hidden'); }
 window.showSettings    = function() { document.getElementById('settings-modal').classList.remove('hidden'); }
@@ -3015,11 +4017,9 @@ window.showGameOver = async function() {
             const res = await fetch(GOOGLE_SCRIPT_URL + "?action=get");
             const data = await res.json();
             const myName = saveData.profile.name.toUpperCase().trim();
-            if (isPhantomMode) return; // no phantom leaderboard check
             const best = {};
             data.forEach(s => {
                 const nm = String(s.name||'').toUpperCase().trim();
-                if (s.mode === 'phantom' || nm.endsWith(' [P]')) return;
                 if (!best[nm] || s.score > best[nm].score) best[nm] = { name:nm, score:s.score };
             });
             // Add current score
@@ -3116,49 +4116,29 @@ window.showTop3Animation = function(position) {
 
 window.showThroneAnimation = function(isPhantom) {
     initCelebCanvas();
-    // Grant skin based on mode
-    const throneSkinId = isPhantom ? 'wraith' : 'stellar';
-    const throneConfetti = isPhantom
+    const throneColor = isPhantom ? '#a855f7' : '#fbbf24';
+    const throneMode  = isPhantom ? '👻 PHANTOM ' : '';
+    const confettiCols = isPhantom
         ? ['#a855f7','#7c3aed','#c4b5fd','#fff','#4c1d95']
         : ['#fbbf24','#fff','#f97316','#fef08a','#fcd34d'];
-    if (!saveData.inventory.skins.includes(throneSkinId)) {
-        saveData.inventory.skins.push(throneSkinId);
-        saveData.profile.skin = throneSkinId;
-        saveGame();
-    }
-    spawnCelebConfetti(250, throneConfetti);
+    spawnCelebConfetti(250, confettiCols);
     runCelebLoop();
-    // Keep spawning for a few seconds
     let spawnCount=0;
     const spawnMore=setInterval(()=>{
-        spawnCelebConfetti(40,['#fbbf24','#fff','#f97316']);
+        spawnCelebConfetti(40, confettiCols);
         if(++spawnCount>=6) clearInterval(spawnMore);
     },400);
-
-    const throneColor = isPhantom ? '#a855f7' : '#fbbf24';
-    const throneLabel = isPhantom ? 'THE WRAITH' : 'THE GILDED';
-    const throneMode  = isPhantom ? '👻 PHANTOM ' : '';
     const content = document.getElementById('celebration-content');
     content.innerHTML = `
         <div class="crown-icon" style="font-size:clamp(2rem,6vw,4rem);margin-bottom:8px;">${isPhantom ? '👻' : '👑'}</div>
         <div class="celebration-title" style="font-size:clamp(1.4rem,5vw,2.8rem);color:${throneColor};margin-bottom:10px;text-shadow:0 0 30px ${throneColor};">${throneMode}NUMBER ONE</div>
         <div class="celebration-rank" style="font-size:clamp(0.45rem,1.6vw,0.75rem);color:#fff;margin-bottom:6px;">YOU SIT AT THE TOP OF THE LEADERBOARD</div>
-        <div class="celebration-rank" style="font-size:clamp(0.4rem,1.4vw,0.65rem);color:${throneColor};margin-bottom:6px;">SCORE: ${score}</div>
-        <div class="celebration-rank" style="font-size:clamp(0.4rem,1.3vw,0.6rem);color:#a78bfa;margin-bottom:24px;">✨ ${throneLabel} SKIN UNLOCKED — EQUIPPED</div>
-        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-            <canvas id="throne-skin-preview" width="64" height="64" style="width:64px;height:64px;image-rendering:pixelated;border:3px solid ${throneColor};"></canvas>
-        </div>
-        <br>
-        <button class="arcade-btn yellow" style="pointer-events:auto;margin-top:16px;" onclick="window.closeCelebration()">CLAIM THE THRONE</button>
+        <div class="celebration-rank" style="font-size:clamp(0.4rem,1.4vw,0.65rem);color:${throneColor};margin-bottom:20px;">SCORE: ${score}</div>
+        <button class="arcade-btn yellow" style="pointer-events:auto;" onclick="window.closeCelebration()">CLAIM THE THRONE</button>
     `;
     document.getElementById('celebration-overlay').classList.remove('hidden');
     document.getElementById('celebration-overlay').style.display='flex';
     document.getElementById('celebration-overlay').style.pointerEvents='auto';
-    // Draw skin preview on the mini canvas
-    setTimeout(()=>{
-        const prev=document.getElementById('throne-skin-preview');
-        if(prev){ const pc=prev.getContext('2d'); window.drawSkin(pc,0,0,64,throneSkinId,globalTick); }
-    },100);
 }
 
 function renderGrid(type) {
@@ -3204,8 +4184,6 @@ window.loop = function() {
     scheduleAudio();
 
     let timeScale=1.0;
-    // Subtle speed ramp: +0.00028 per tick (barely noticeable at 5s; ~+10% at 1 min, ~+20% at 2 min)
-    if (currentState===GAME_STATE.PLAYING) timeScale = Math.min(2.0, 1.0 + globalTick * 0.00006);
     if (currentState===GAME_STATE.PLAYING && isDashing) timeScale=0.15;
     if (currentState===GAME_STATE.DEATH) timeScale=0.05;
 
@@ -3309,9 +4287,31 @@ window.loop = function() {
                 for(let i=blades.length-1;i>=0;i--){if(blades[i].tagged)tagged.push(i);}
                 if(tagged.length>0){
                     let mult=tagged.length>1?2:1;
-                    if(tagged.length>=4){score*=2;playSound('combo');floatingTexts.push({text:"TOTAL SCORE x2!!!",x:width/2,y:height/2,color:'#ef4444',life:2.0,vy:-1});particles.push({x:0,y:0,w:width,h:height,life:0.5,type:'screen_flash',color:'rgba(255,255,255,0.75)'});}
-                    else if(tagged.length>1){playSound('combo');floatingTexts.push({text:tagged.length+"x COMBO!",x:player.x,y:player.y-20,color:'#fbbf24',life:1.0,vy:-1.5});}
-                    else{playSound('score');}
+                    if(tagged.length>=5){
+                        // GODLIKE — 5+ at once
+                        score*=3;
+                        saveData.economy.coins+=50; saveGame();
+                        playSound('number1');
+                        floatingTexts.push({text:"🔥 GODLIKE! x3 +50🟡",x:width/2,y:height/2-30,color:'#fbbf24',life:2.5,vy:-0.8});
+                        // Big rainbow flash
+                        for(let fi=0;fi<3;fi++) particles.push({x:0,y:0,w:width,h:height,life:0.4-fi*0.1,type:'screen_flash',color:`hsla(${fi*120},100%,60%,0.4)`,delay:fi*4});
+                        // Particle storm from player
+                        for(let pi=0;pi<80;pi++){
+                            const ang=(pi/80)*Math.PI*2, spd=6+Math.random()*14;
+                            const hue=(pi/80)*360;
+                            particles.push({x:player.x+16,y:player.y+16,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-4,life:1.4,size:Math.random()*8+3,color:`hsl(${hue},100%,60%)`});
+                        }
+                    } else if(tagged.length>=4){
+                        score*=2;
+                        playSound('combo');
+                        floatingTexts.push({text:"TOTAL SCORE x2!!!",x:width/2,y:height/2,color:'#ef4444',life:2.0,vy:-1});
+                        particles.push({x:0,y:0,w:width,h:height,life:0.5,type:'screen_flash',color:'rgba(255,255,255,0.75)'});
+                    } else if(tagged.length>1){
+                        playSound('combo');
+                        floatingTexts.push({text:tagged.length+"x COMBO!",x:player.x,y:player.y-20,color:'#fbbf24',life:1.0,vy:-1.5});
+                    } else {
+                        playSound('score');
+                    }
                     for(let i=blades.length-1;i>=0;i--){if(blades[i].tagged){const b=blades[i];window.createParticles(b.x+b.size/2,b.y+b.size/2,'#4ade80',10);items.push({x:b.x+b.size/2,y:b.y+b.size/2,vx:(Math.random()-0.5)*10,vy:-7,pulse:0});blades.splice(i,1);score+=mult;}}
                     particles.push({x:0,y:groundY,w:width,h:5,life:0.5,type:'flash'});
                 }
@@ -3322,14 +4322,9 @@ window.loop = function() {
             spawnTimer+=timeScale;
             if(spawnTimer>spawnRate){
                 window.spawnBlade();spawnTimer=0;
-                // Tier 0: OG spawn rate (45 frames, eases down to 30); tiers 1+ accelerate further
-                const tier=Math.floor(score/75);
-                if (tier === 0) {
-                    spawnRate=Math.max(30, spawnRate-0.08);
-                } else {
-                    const minRate=Math.max(5,14-tier*1.5);
-                    spawnRate=Math.max(minRate,spawnRate-0.1);
-                }
+                // Spawn rate floors: 0-99=30, 100-199=24, 200-349=20, 350+=16
+                const srMin = score>=350?16 : score>=200?20 : score>=100?24 : 30;
+                spawnRate=Math.max(srMin, spawnRate-0.07);
             }
         }
 
@@ -3346,7 +4341,7 @@ window.loop = function() {
             it.x+=it.vx*timeScale;it.y+=it.vy*timeScale;it.vy+=0.4*timeScale;it.pulse+=0.2*timeScale;
             if(it.y>groundY-10){it.y=groundY-10;it.vy*=-0.5;it.vx*=0.6;if(Math.abs(it.vx)<0.1)it.vx=0;}
             if(currentState===GAME_STATE.PLAYING&&Math.hypot((player.x+16)-it.x,(player.y+16)-it.y)<45){
-                playSound('coin');gameTime=Math.min(100,gameTime+(100/60));items.splice(idx,1);window.createParticles(it.x,it.y,'#fbbf24',8);
+                playSound('coin');gameTime=Math.min(100,gameTime+(100/60)*3);items.splice(idx,1);window.createParticles(it.x,it.y,'#fbbf24',8);floatingTexts.push({text:'+3s',x:it.x,y:it.y-10,color:'#fbbf24',life:1.0,vy:-1.5});
             }
         });
         for(let i=particles.length-1;i>=0;i--){
@@ -3413,15 +4408,8 @@ window.drawGame = function() {
     if(currentState===GAME_STATE.PLAYING||currentState===GAME_STATE.GAMEOVER||dying){
         // Blades
         blades.forEach(b=>{
-            ctx.save(); ctx.globalAlpha=1.0; ctx.translate(b.x+32,b.y+32); ctx.rotate(b.rot);
-            const isTagged=b.tagged;
-            ctx.fillStyle=dashing?'#000':(isTagged?'#22c55e':'#94a3b8');
-            ctx.beginPath(); for(let i=0;i<12;i++){const r=i%2===0?32:21;const a=(i/12)*Math.PI*2;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);} ctx.closePath(); ctx.fill();
-            ctx.fillStyle=dashing?'#111':(isTagged?'#86efac':'#cbd5e1');
-            ctx.beginPath(); ctx.arc(0,0,18,0,Math.PI*2); ctx.fill();
-            ctx.fillStyle=dashing?'#000':'#475569'; ctx.fillRect(-5,-5,10,10);
-            ctx.strokeStyle=dashing?'#333':(isTagged?'#14532d':'#ef4444'); ctx.lineWidth=4;
-            ctx.beginPath(); ctx.arc(0,0,10,0,Math.PI*2); ctx.stroke();
+            ctx.save(); ctx.globalAlpha=1.0;
+            window.drawBlade(ctx, b.x, b.y, b.rot, b.size, b.tagged, globalTick);
             ctx.restore();
         });
 
